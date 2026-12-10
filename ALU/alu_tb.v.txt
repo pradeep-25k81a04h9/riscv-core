@@ -1,0 +1,113 @@
+`timescale 1ns/1ps
+
+module alu_tb;
+
+    reg [31:0] A, B;
+    reg [3:0] alu_control;
+
+    wire [31:0] result;
+    wire zero;
+
+    alu dut (
+        .A(A),
+        .B(B),
+        .alu_control(alu_control),
+        .result(result),
+        .zero(zero)
+    );
+
+    task check;
+        input [3:0] op;
+        input [31:0] a;
+        input [31:0] b;
+        input [31:0] expected;
+
+        begin
+            alu_control = op;
+            A = a;
+            B = b;
+
+            #10;
+
+            if (result !== expected ||
+                zero !== (expected == 32'd0))
+                $fatal(1,
+                    "FAIL: OP=%b A=%h B=%h Result=%h Expected=%h",
+                    op, A, B, result, expected);
+            else
+                $display(
+                    "PASS: OP=%b A=%h B=%h Result=%h",
+                    op, A, B, result);
+        end
+    endtask
+
+    initial begin
+
+        $dumpfile("dump.vcd");
+        $dumpvars(0, alu_tb);
+
+        // Addition
+        check(4'b0000, 20, 10, 30);
+
+        // Subtraction
+        check(4'b0001, 20, 10, 10);
+
+        // AND
+        check(4'b0010, 12, 10, 8);
+
+        // OR
+        check(4'b0011, 12, 10, 14);
+
+        // XOR
+        check(4'b0100, 12, 10, 6);
+
+        // Logical left shift
+        check(4'b0101, 4, 2, 16);
+
+        // Logical right shift
+        check(4'b0110, 16, 2, 4);
+
+        // Arithmetic right shift: -16 >> 2 = -4
+        check(4'b0111, 32'hFFFFFFF0,
+              2, 32'hFFFFFFFC);
+
+        // Signed less than: -1 < 1
+        check(4'b1000, 32'hFFFFFFFF, 1, 1);
+
+        // Unsigned less than
+        check(4'b1001, 32'hFFFFFFFF, 1, 0);
+
+        // Zero flag
+        check(4'b0001, 10, 10, 0);
+
+        // Addition overflow (wraparound)
+        check(4'b0000, 32'hFFFFFFFF, 1, 0);
+
+        // Negative subtraction result
+        check(4'b0001, 5, 10, 32'hFFFFFFFB);
+
+        // Maximum shift amount
+        check(4'b0101, 1, 31, 32'h80000000);
+
+        // Shift amount masking
+        check(4'b0101, 1, 32, 1);
+
+        // Logical right shift of negative bit pattern
+        check(4'b0110, 32'h80000000,
+              1, 32'h40000000);
+
+        // Signed comparison false
+        check(4'b1000, 5, 2, 0);
+
+        // Unsigned comparison true
+        check(4'b1001, 2, 5, 1);
+
+        // Invalid control
+        check(4'b1111, 10, 20, 0);
+
+        $display("ALL ALU TESTS PASSED");
+
+        $finish;
+    end
+
+endmodule
