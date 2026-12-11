@@ -1,0 +1,7 @@
+# Run from week4 after copying HEX Files/sum.hex to sum.hex.
+read_verilog "RTL Design/register_file.v" "RTL Design/alu.v" "RTL Design/immediate_generator.v" "RTL Design/decoder.v" "RTL Design/alu_control.v" "RTL Design/pc.v" "RTL Design/instruction_memory.v" "RTL Design/data_memory.v" "RTL Design/riscv_core.v"
+hierarchy -check -top riscv_core
+synth -top riscv_core
+stat
+# Note: top has no observable outputs; optimization may remove the entire datapath.
+# Report this honestly; a meaningful area estimate needs an observable synthesis wrapper.
