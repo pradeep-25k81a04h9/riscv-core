@@ -29,17 +29,17 @@ module riscv_core_tb;
         $display("------------------------");
 
         $display("x5 = %0d",
-                 dut.rf.registers[5]);
+                 dut.RF.registers[5]);
 
         $display("x6 = %0d",
-                 dut.rf.registers[6]);
+                 dut.RF.registers[6]);
 
         $display("x7 = %0d",
-                 dut.rf.registers[7]);
+                 dut.RF.registers[7]);
 
-        if (dut.rf.registers[5] === 32'd11 &&
-            dut.rf.registers[6] === 32'd10 &&
-            dut.rf.registers[7] === 32'd55 &&
+        if (dut.RF.registers[5] === 32'd11 &&
+            dut.RF.registers[6] === 32'd10 &&
+            dut.RF.registers[7] === 32'd55 &&
             dut.pc_out === 32'h00400018)
             $display("SUM PROGRAM PASSED");
         else
