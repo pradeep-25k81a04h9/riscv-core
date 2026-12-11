@@ -131,7 +131,7 @@ module riscv_core #(
     );
 
     // Data Memory
-    data_memory DEME (
+    data_memory DMEM (
         .clk(clk),
         .MemRead(MemRead && funct3 == 3'b010),
         .MemWrite(MemWrite && !reset &&
