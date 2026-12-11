@@ -1,0 +1,95 @@
+`timescale 1ns/1ps
+
+module immediate_generator_tb;
+
+    reg [31:0] instruction;
+    reg [2:0] imm_select;
+
+    wire [31:0] immediate;
+
+    immediate_generator dut (
+        .instruction(instruction),
+        .imm_select(imm_select),
+        .immediate(immediate)
+    );
+
+    task check;
+        input [2:0] format;
+        input [31:0] instr;
+        input [31:0] expected;
+
+        begin
+            imm_select = format;
+            instruction = instr;
+
+            #10;
+
+            if (immediate !== expected)
+                $fatal(1,
+                    "FAIL: Format=%b Instruction=%h Immediate=%h Expected=%h",
+                    format, instr, immediate, expected);
+            else
+                $display(
+                    "PASS: Format=%b Instruction=%h Immediate=%h Decimal=%0d",
+                    format, instr, immediate,
+                    $signed(immediate));
+        end
+    endtask
+
+    initial begin
+
+        $dumpfile("dump.vcd");
+        $dumpvars(0, immediate_generator_tb);
+
+        // I-type: ADDI x1, x2, 10
+        check(3'b000, 32'h00A10093, 32'd10);
+
+        // I-type: ADDI x1, x2, -1
+        check(3'b000, 32'hFFF10093,
+              32'hFFFFFFFF);
+
+        // I-type maximum positive immediate
+        check(3'b000, 32'h7FF10093, 32'd2047);
+
+        // I-type minimum negative immediate
+        check(3'b000, 32'h80010093,
+              32'hFFFFF800);
+
+        // S-type: SW x2, 20(x1)
+        check(3'b001, 32'h0020AA23, 32'd20);
+
+        // S-type: SW x2, -4(x1)
+        check(3'b001, 32'hFE20AE23,
+              32'hFFFFFFFC);
+
+        // B-type: BEQ x0, x0, 16
+        check(3'b010, 32'h00000863, 32'd16);
+
+        // B-type: BEQ x0, x0, -4
+        check(3'b010, 32'hFE000EE3,
+              32'hFFFFFFFC);
+
+        // U-type: LUI x1, 0x12345
+        check(3'b011, 32'h123450B7,
+              32'h12345000);
+
+        // U-type with high sign bit
+        check(3'b011, 32'hABCDE0B7,
+              32'hABCDE000);
+
+        // J-type: JAL x1, 32
+        check(3'b100, 32'h020000EF, 32'd32);
+
+        // J-type: JAL x1, -4
+        check(3'b100, 32'hFFDFF0EF,
+              32'hFFFFFFFC);
+
+        // Invalid format
+        check(3'b111, 32'hFFFFFFFF, 32'd0);
+
+        $display("ALL IMMEDIATE GENERATOR TESTS PASSED");
+
+        $finish;
+    end
+
+endmodule

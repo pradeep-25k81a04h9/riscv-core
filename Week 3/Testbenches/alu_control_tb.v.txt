@@ -1,0 +1,101 @@
+
+`timescale 1ns/1ps
+
+module alu_control_tb;
+
+    reg [31:0] instruction;
+    wire [6:0] opcode;
+    wire [2:0] funct3;
+    wire [6:0] funct7;
+    wire [3:0] ALUControl;
+
+    integer errors = 0;
+
+    assign opcode = instruction[6:0];
+    assign funct3 = instruction[14:12];
+    assign funct7 = instruction[31:25];
+
+    alu_control dut (
+        .opcode(opcode),
+        .funct3(funct3),
+        .funct7(funct7),
+        .ALUControl(ALUControl)
+    );
+
+    task check;
+        input [31:0] instr;
+        input [3:0] expected;
+        input [79:0] name;
+
+        begin
+            instruction = instr;
+            #10;
+
+            if (ALUControl === expected)
+                $display("PASS: %s | ALUControl = %b",
+                         name, ALUControl);
+            else begin
+                $display("FAIL: %s | Expected = %b | Got = %b",
+                         name, expected, ALUControl);
+                errors = errors + 1;
+            end
+        end
+    endtask
+
+    initial begin
+
+        $dumpfile("dump.vcd");
+        $dumpvars(0, alu_control_tb);
+
+        // R-type instructions
+        check(32'h002081B3, 4'b0000, "ADD");
+        check(32'h402081B3, 4'b0001, "SUB");
+        check(32'h0020F1B3, 4'b0010, "AND");
+        check(32'h0020E1B3, 4'b0011, "OR");
+        check(32'h0020C1B3, 4'b0100, "XOR");
+        check(32'h002091B3, 4'b0101, "SLL");
+        check(32'h0020D1B3, 4'b0110, "SRL");
+        check(32'h4020D1B3, 4'b0111, "SRA");
+        check(32'h0020A1B3, 4'b1000, "SLT");
+        check(32'h0020B1B3, 4'b1001, "SLTU");
+
+        // I-type instructions
+        check(32'h00A08193, 4'b0000, "ADDI");
+        check(32'h00A0F193, 4'b0010, "ANDI");
+        check(32'h00A0E193, 4'b0011, "ORI");
+        check(32'h00A0C193, 4'b0100, "XORI");
+        check(32'h00209193, 4'b0101, "SLLI");
+        check(32'h0020D193, 4'b0110, "SRLI");
+        check(32'h4020D193, 4'b0111, "SRAI");
+        check(32'h00A0A193, 4'b1000, "SLTI");
+        check(32'h00A0B193, 4'b1001, "SLTIU");
+
+        // Load and store
+        check(32'h0040A183, 4'b0000, "LW");
+        check(32'h0020A223, 4'b0000, "SW");
+
+        // Branch instructions
+        check(32'h00208463, 4'b0001, "BEQ");
+        check(32'h00209463, 4'b0001, "BNE");
+        check(32'h0020C463, 4'b1000, "BLT");
+        check(32'h0020D463, 4'b1000, "BGE");
+        check(32'h0020E463, 4'b1001, "BLTU");
+        check(32'h0020F463, 4'b1001, "BGEU");
+
+        // Other instructions
+        check(32'h12345197, 4'b0000, "AUIPC");
+        check(32'h000081E7, 4'b0000, "JALR");
+
+        // Unsupported opcode
+        check(32'hFFFFFFFF, 4'b1111, "INVALID");
+
+        if (errors == 0)
+            $display("ALL 30 TESTS PASSED");
+        else
+            $display("FAILED TESTS: %0d", errors);
+
+        $finish;
+
+    end
+
+endmodule

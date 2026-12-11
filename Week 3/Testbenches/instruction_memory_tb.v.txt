@@ -1,0 +1,45 @@
+`timescale 1ns/1ps
+
+module instruction_memory_tb;
+
+    reg [31:0] address;
+    wire [31:0] instruction;
+
+    instruction_memory dut (
+        .address(address),
+        .instruction(instruction)
+    );
+
+    task check;
+        input [31:0] addr;
+        input [31:0] expected;
+        begin
+            address = addr;
+            #10;
+
+            if (instruction !== expected)
+                $fatal(1, "FAIL: Address=%h Instruction=%h Expected=%h",
+                       address, instruction, expected);
+            else
+                $display("PASS: Address=%h Instruction=%h",
+                         address, instruction);
+        end
+    endtask
+
+    initial begin
+        $dumpfile("dump.vcd");
+        $dumpvars(0, instruction_memory_tb);
+
+        check(32'h00400000, 32'h00100293);
+        check(32'h00400004, 32'h00a00313);
+        check(32'h00400008, 32'h00000393);
+        check(32'h0040000c, 32'h005383b3);
+        check(32'h00400010, 32'h00128293);
+        check(32'h00400014, 32'hfe535ce3);
+        check(32'h00400018, 32'h0000006f);
+
+        $display("ALL INSTRUCTION MEMORY TESTS PASSED");
+        $finish;
+    end
+
+endmodule

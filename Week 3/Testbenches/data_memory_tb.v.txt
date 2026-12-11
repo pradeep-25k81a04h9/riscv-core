@@ -1,0 +1,96 @@
+`timescale 1ns/1ps
+
+module data_memory_tb;
+
+    reg clk = 0;
+    reg MemRead = 0;
+    reg MemWrite = 0;
+    reg [31:0] address = 0;
+    reg [31:0] write_data = 0;
+
+    wire [31:0] read_data;
+
+    data_memory dut (
+        .clk(clk),
+        .MemRead(MemRead),
+        .MemWrite(MemWrite),
+        .address(address),
+        .write_data(write_data),
+        .read_data(read_data)
+    );
+
+    always #5 clk = ~clk;
+
+    task write_word;
+        input [31:0] addr;
+        input [31:0] data;
+        begin
+            @(negedge clk);
+            address = addr;
+            write_data = data;
+            MemWrite = 1;
+            MemRead = 0;
+
+            @(negedge clk);
+            MemWrite = 0;
+
+            $display("WRITE: Address=%h Data=%0d",
+                     addr, data);
+        end
+    endtask
+
+    task check_read;
+        input [31:0] addr;
+        input [31:0] expected;
+        begin
+            address = addr;
+            MemRead = 1;
+            MemWrite = 0;
+            #10;
+
+            if (read_data !== expected)
+                $fatal(1, "FAIL: Expected=%0d Got=%0d",
+                       expected, read_data);
+            else
+                $display("PASS: Address=%h Data=%0d",
+                         addr, read_data);
+        end
+    endtask
+
+    initial begin
+        $dumpfile("dump.vcd");
+        $dumpvars(0, data_memory_tb);
+
+        write_word(32'h10010000, 10);
+        write_word(32'h10010004, 20);
+        write_word(32'h10010008, 30);
+        write_word(32'h1001000c, 40);
+        write_word(32'h10010010, 50);
+
+        check_read(32'h10010000, 10);
+        check_read(32'h10010004, 20);
+        check_read(32'h10010008, 30);
+        check_read(32'h1001000c, 40);
+        check_read(32'h10010010, 50);
+
+        // Check overwriting
+        write_word(32'h10010000, 100);
+        check_read(32'h10010000, 100);
+
+        // Check disabled reading
+        MemRead = 0;
+        #10;
+
+        if (read_data !== 32'b0)
+            $fatal(1, "FAIL: Disabled read");
+        else
+            $display("PASS: Disabled read");
+
+        // Check invalid address
+        check_read(32'h00000000, 0);
+
+        $display("ALL DATA MEMORY TESTS PASSED");
+        $finish;
+    end
+
+endmodule

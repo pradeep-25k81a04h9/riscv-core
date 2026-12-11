@@ -1,0 +1,58 @@
+`timescale 1ns/1ps
+
+module pc_tb;
+
+    reg clk = 0;
+    reg reset;
+    reg [31:0] next_pc;
+    wire [31:0] pc_out;
+
+    pc dut (
+        .clk(clk),
+        .reset(reset),
+        .next_pc(next_pc),
+        .pc_out(pc_out)
+    );
+
+    always #5 clk = ~clk;
+
+    task check;
+        input [31:0] expected;
+        begin
+            if (pc_out !== expected)
+                $fatal(1, "FAIL: PC = %h", pc_out);
+            else
+                $display("PASS: PC = %h", pc_out);
+        end
+    endtask
+
+    initial begin
+        $dumpfile("dump.vcd");
+        $dumpvars(0, pc_tb);
+
+        reset = 1;
+        next_pc = 32'h00400004;
+        #10;
+        check(32'h00400000);
+
+        reset = 0;
+        #10;
+        check(32'h00400004);
+
+        next_pc = 32'h00400008;
+        #10;
+        check(32'h00400008);
+
+        next_pc = 32'h00400020;
+        #10;
+        check(32'h00400020);
+
+        reset = 1;
+        #10;
+        check(32'h00400000);
+
+        $display("ALL PC TESTS PASSED");
+        $finish;
+    end
+
+endmodule
